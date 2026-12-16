@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="refresh" content="2.5;url=auth/login.php">
+<meta http-equiv="refresh" content="2.5;url=index.php">
 <title>FitSphere</title>
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
