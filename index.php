@@ -42,7 +42,7 @@ $year     = date('Y');
 <main>
 
 <!-- ============ HERO ============ -->
-<section class="hero" id="home" style="background-image: url('assets/image/gym-bg.jpg.jpeg');">
+<section class="hero" id="home" style="background-image:url('assets/image/gym-bg.jpg.jpeg');">
   <div class="container hero-inner">
     <span class="eyebrow">Gym Management &amp; Member Fitness Tracking</span>
     <h1>Transform Your Fitness Journey with <span class="accent">FitSphere.</span></h1>
@@ -227,7 +227,7 @@ $year     = date('Y');
       <ul>
         <li>Location: Nepal</li>
         <li>Email: info@fitsphere.example</li>
-        <li>Phone: +977 9800007809</li>
+        <li>Phone: +977 9842222000</li>
       </ul>
     </div>
   </div>
@@ -255,6 +255,29 @@ $year     = date('Y');
   window.addEventListener('scroll', function () {
     document.getElementById('top').classList.toggle('scrolled', window.scrollY > 10);
   });
+
+  // Highlight the menu link of the section that is on screen
+  var navAnchors = links.querySelectorAll('a:not(.btn)');
+  var spyIds = ['home', 'about', 'features', 'contact'];
+  function setActive(id) {
+    navAnchors.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+    });
+  }
+  function spy() {
+    var y = window.scrollY + 120, current = 'home';
+    spyIds.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.offsetTop <= y) current = id;
+    });
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 4) current = 'contact';
+    setActive(current);
+  }
+  window.addEventListener('scroll', spy);
+  navAnchors.forEach(function (a) {
+    a.addEventListener('click', function () { setActive(a.getAttribute('href').slice(1)); });
+  });
+  spy();
 </script>
 </body>
 </html>

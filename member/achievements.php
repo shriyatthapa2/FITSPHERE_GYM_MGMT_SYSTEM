@@ -1,96 +1,431 @@
 <?php
 require_once __DIR__ . '/../includes/member_init.php';
+
 $active = 'achievements';
 
-// ---- Work out every "Consistent Week" this member has earned, from their real attendance ----
-$stmt = $pdo->prepare("SELECT attendance_date FROM attendance WHERE member_id = ? ORDER BY attendance_date ASC");
-$stmt->execute([$member_id]);
-$dates = $stmt->fetchAll(PDO::FETCH_COLUMN);
+/*
+|--------------------------------------------------------------------------
+| FETCH COMPLETED WORKOUT SESSIONS
+|--------------------------------------------------------------------------
+| workout_session_history stores one record when all exercises
+| in a workout plan are completed on a particular date.
+*/
 
-$awards = []; $lastAward = null;
-foreach ($dates as $d) {
-    $from = date('Y-m-d', strtotime($d . ' -6 days'));
-    $count = 0;
-    foreach ($dates as $x) { if ($x >= $from && $x <= $d) $count++; }
-    $fresh = ($lastAward === null) || ($d > date('Y-m-d', strtotime($lastAward . ' +6 days')));
-    if ($count >= 4 && $fresh) { $awards[] = $d; $lastAward = $d; }
+$stmt = $pdo->prepare("
+    SELECT id, completed_date, completed_at
+    FROM workout_session_history
+    WHERE member_id = ?
+    ORDER BY completed_date ASC, completed_at ASC, id ASC
+");
+
+$stmt->execute([$member_id]);
+$workout_sessions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+/*
+|--------------------------------------------------------------------------
+| CALCULATE COMPLETED WORKOUTS AND DIFFERENT DAYS
+|--------------------------------------------------------------------------
+*/
+
+$total_completed_workouts = count($workout_sessions);
+
+$completed_dates = [];
+
+foreach ($workout_sessions as $session) {
+    $completed_dates[] = $session['completed_date'];
 }
 
-$stmt = $pdo->prepare("SELECT achieved_at FROM achievements WHERE member_id = ? AND achievement_name = 'Consistent Week'");
-$stmt->execute([$member_id]);
-$have = $stmt->fetchAll(PDO::FETCH_COLUMN);
-foreach ($awards as $d) {
-    if (!in_array($d, $have, true)) {
-        $pdo->prepare("INSERT INTO achievements (member_id, achievement_name, description, achieved_at) VALUES (?, 'Consistent Week', 'Checked in at least 4 times within 7 days.', ?)")
-            ->execute([$member_id, $d]);
+$completed_dates = array_values(array_unique($completed_dates));
+sort($completed_dates);
+
+$total_completed_days = count($completed_dates);
+
+/*
+|--------------------------------------------------------------------------
+| DEFINE AUTOMATIC ACHIEVEMENTS
+|--------------------------------------------------------------------------
+*/
+
+$achievement_rules = [];
+
+/* First completed workout */
+
+if ($total_completed_workouts >= 1) {
+
+    $achievement_rules[] = [
+        'name' => 'First Workout Completed',
+        'description' => 'Successfully completed your first assigned workout.',
+        'date' => $workout_sessions[0]['completed_date']
+    ];
+}
+
+/* Five completed workouts */
+
+if ($total_completed_workouts >= 5) {
+
+    $achievement_rules[] = [
+        'name' => '5 Workouts Completed',
+        'description' => 'Successfully completed 5 assigned workouts.',
+        'date' => $workout_sessions[4]['completed_date']
+    ];
+}
+
+/* Ten completed workouts */
+
+if ($total_completed_workouts >= 10) {
+
+    $achievement_rules[] = [
+        'name' => '10 Workouts Completed',
+        'description' => 'Successfully completed 10 assigned workouts.',
+        'date' => $workout_sessions[9]['completed_date']
+    ];
+}
+
+/* Completed workouts on five different dates */
+
+if ($total_completed_days >= 5) {
+
+    $achievement_rules[] = [
+        'name' => 'Consistent Goal Completion',
+        'description' => 'Completed assigned workout goals on 5 different days.',
+        'date' => $completed_dates[4]
+    ];
+}
+
+/*
+|--------------------------------------------------------------------------
+| SAVE NEWLY EARNED ACHIEVEMENTS
+|--------------------------------------------------------------------------
+| Each achievement is saved only once.
+*/
+
+foreach ($achievement_rules as $achievement) {
+
+    $check = $pdo->prepare("
+        SELECT id
+        FROM achievements
+        WHERE member_id = ?
+        AND achievement_name = ?
+        LIMIT 1
+    ");
+
+    $check->execute([
+        $member_id,
+        $achievement['name']
+    ]);
+
+    if (!$check->fetch()) {
+
+        $insert = $pdo->prepare("
+            INSERT INTO achievements
+            (member_id, achievement_name, description, achieved_at)
+            VALUES (?, ?, ?, ?)
+        ");
+
+        $insert->execute([
+            $member_id,
+            $achievement['name'],
+            $achievement['description'],
+            $achievement['date']
+        ]);
     }
 }
 
-$stmt = $pdo->prepare("SELECT * FROM achievements WHERE member_id = ? ORDER BY achieved_at DESC, id DESC");
-$stmt->execute([$member_id]);
-$achievements = $stmt->fetchAll();
+/*
+|--------------------------------------------------------------------------
+| FETCH MEMBER'S EARNED ACHIEVEMENTS
+|--------------------------------------------------------------------------
+*/
 
-$week_from = date('Y-m-d', strtotime('-6 days'));
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM attendance WHERE member_id = ? AND attendance_date BETWEEN ? AND ?");
-$stmt->execute([$member_id, $week_from, $today]);
-$recent = (int)$stmt->fetchColumn();
-$pct = min(100, (int)round($recent / 4 * 100));
+$achievement_names = [
+    'First Workout Completed',
+    '5 Workouts Completed',
+    '10 Workouts Completed',
+    'Consistent Goal Completion'
+];
+
+$placeholders = implode(
+    ',',
+    array_fill(0, count($achievement_names), '?')
+);
+
+$stmt = $pdo->prepare("
+    SELECT achievement_name, description, achieved_at
+    FROM achievements
+    WHERE member_id = ?
+    AND achievement_name IN ($placeholders)
+    ORDER BY achieved_at DESC, id DESC
+");
+
+$stmt->execute(array_merge([$member_id], $achievement_names));
+
+$achievements = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$total_achievements = count($achievements);
+
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<title>FitSphere — Achievements</title>
-<link rel="stylesheet" href="../assets/css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Achievements | FitSphere</title>
+
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <style>
+        /* Achievements Page */
+
+        .achievements-page .main {
+            min-width: 0;
+        }
+
+        .achievements-page .achievement-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .achievements-page .achievement-summary .card {
+            min-width: 0;
+        }
+
+        .achievements-page .achievement-section {
+            padding: 24px;
+        }
+
+        .achievements-page .achievement-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .achievements-page .achievement-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 20px 4px;
+            border-bottom: 1px solid #eee9e1;
+        }
+
+        .achievements-page .achievement-item:last-child {
+            border-bottom: none;
+        }
+
+        .achievements-page .achievement-info {
+            min-width: 0;
+        }
+
+        .achievements-page .achievement-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #292929;
+            margin-bottom: 7px;
+        }
+
+        .achievements-page .achievement-description {
+            font-size: 13px;
+            color: #77716a;
+            line-height: 1.6;
+        }
+
+        .achievements-page .achievement-date {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: #77716a;
+            text-align: right;
+        }
+
+        .achievements-page .empty-achievements {
+            text-align: center;
+            padding: 45px 20px;
+            color: #77716a;
+            line-height: 1.7;
+        }
+
+        .achievements-page .empty-achievements h3 {
+            color: #292929;
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        .achievements-page .page-description {
+            color: #77716a;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 900px) {
+            .achievements-page .achievement-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .achievements-page .main {
+                padding: 22px 16px;
+            }
+
+            .achievements-page .achievement-summary {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .achievements-page .achievement-section {
+                padding: 18px;
+            }
+
+            .achievements-page .achievement-item {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .achievements-page .achievement-date {
+                text-align: left;
+            }
+        }
+    </style>
 </head>
-<body class="dash-body">
+
+<body class="dash-body achievements-page">
 
 <?php include __DIR__ . '/../includes/member_sidebar.php'; ?>
 
 <div class="main">
-  <div class="top-row">
-    <div class="greeting">
-      <h1>Achievements</h1>
-      <p>Milestones you earn through consistent effort.</p>
-    </div>
-    <div class="avatar"><?php echo e(strtoupper(substr($member['full_name'], 0, 1))); ?></div>
-  </div>
 
-  <div class="cards-row" style="grid-template-columns:repeat(2,1fr);">
-    <div class="card"><div class="label">Achievements Earned</div><div class="value purple"><?php echo count($achievements); ?></div></div>
-    <div class="card"><div class="label">Check-ins, Last 7 Days</div><div class="value"><?php echo $recent; ?><span style="font-size:14px;color:#8a8378;font-weight:600;"> / 4 needed</span></div></div>
-  </div>
+    <!-- PAGE HEADER -->
 
-  <div class="panel">
-    <h3>Next Achievement — Consistent Week</h3>
-    <p class="empty-text">Check in at least <strong>4 times within any 7 days</strong> to earn it.</p>
-    <div class="goal-track"><div class="goal-fill" style="width:<?php echo $pct; ?>%;"></div></div>
-    <p class="empty-text">
-      <?php if ($recent >= 4): ?>You've hit 4 check-ins in the last 7 days — keep it up!
-      <?php else: ?><?php echo 4 - $recent; ?> more check-in<?php echo (4 - $recent) === 1 ? '' : 's'; ?> within the next few days to reach it.<?php endif; ?>
-    </p>
-  </div>
+    <div class="top-row">
 
-  <div class="panel">
-    <h3>Earned Achievements</h3>
-    <?php if (count($achievements) > 0): ?>
-      <div class="ach-grid">
-        <?php foreach ($achievements as $a): ?>
-        <div class="ach-tile">
-          <div class="ach-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4z"/><path d="M17 5h3a2 2 0 01-2 4M7 5H4a2 2 0 002 4"/></svg></div>
-          <div>
-            <div class="ach-title"><?php echo e($a['achievement_name']); ?></div>
-            <div class="ach-desc"><?php echo e($a['description']); ?></div>
-            <div class="ach-date">Earned <?php echo date('M j, Y', strtotime($a['achieved_at'])); ?></div>
-          </div>
+        <div class="greeting">
+            <h2>My Achievements</h2>
+
+            <p class="page-description">
+                Your completed fitness milestones and accomplishments.
+            </p>
         </div>
-        <?php endforeach; ?>
-      </div>
-    <?php else: ?>
-      <p class="empty-text">No achievements yet. Check in on 4 different days within a week to earn your first one.</p>
-    <?php endif; ?>
-  </div>
+
+        <div class="avatar">
+            <?= e(strtoupper(substr($member['full_name'], 0, 1))); ?>
+        </div>
+
+    </div>
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="achievement-summary">
+
+        <div class="card">
+            <div class="label">Achievements Earned</div>
+
+            <div class="value">
+                <?= $total_achievements; ?>
+            </div>
+        </div>
+
+
+        <div class="card">
+            <div class="label">Completed Workouts</div>
+
+            <div class="value">
+                <?= $total_completed_workouts; ?>
+            </div>
+        </div>
+
+
+        <div class="card">
+            <div class="label">Days with Completed Goals</div>
+
+            <div class="value">
+                <?= $total_completed_days; ?>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- EARNED ACHIEVEMENTS -->
+
+    <div class="panel achievement-section">
+
+        <h3>Earned Achievements</h3>
+
+        <p class="page-description">
+            Achievements are automatically recorded when you complete
+            your assigned workouts.
+        </p>
+
+
+        <?php if (!empty($achievements)): ?>
+
+            <div class="achievement-list">
+
+                <?php foreach ($achievements as $achievement): ?>
+
+                    <div class="achievement-item">
+
+                        <div class="achievement-info">
+
+                            <div class="achievement-title">
+                                <?= e($achievement['achievement_name']); ?>
+                            </div>
+
+                            <div class="achievement-description">
+                                <?= e($achievement['description']); ?>
+                            </div>
+
+                        </div>
+
+                        <div class="achievement-date">
+
+                            <?php if (!empty($achievement['achieved_at'])): ?>
+
+                                Achieved on
+                                <?= date(
+                                    'd M Y',
+                                    strtotime($achievement['achieved_at'])
+                                ); ?>
+
+                            <?php else: ?>
+
+                                Date unavailable
+
+                            <?php endif; ?>
+
+                        </div>
+
+                    </div>
+
+                <?php endforeach; ?>
+
+            </div>
+
+        <?php else: ?>
+
+            <div class="empty-achievements">
+
+                <h3>No achievements yet</h3>
+
+                <p>
+                    Your achievements will appear here as you complete
+                    your assigned workouts.
+                </p>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
 
 </div>
+
 </body>
 </html>

@@ -177,14 +177,106 @@ body.dash-body { height: auto; min-height: 100vh; display: flex; }
 .mm-bar-fill { height: 100%; border-radius: 5px; }
 .mm-plan-pct { font-size: 14px; font-weight: 700; color: var(--navy); }
 
-/* ============ REPORTS ============ */
-.two-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.rp-chart-wrap { height: 240px; position: relative; }
-.rp-chart-wrap canvas { width: 100% !important; height: 100% !important; }
+/* Reports Page */
+
+.reports-page .cards-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.reports-page .report-panel {
+    padding: 20px;
+    margin-bottom: 0;
+}
+
+.reports-page .report-panel h3 {
+    margin-bottom: 16px;
+}
+
+.reports-page .report-info-box {
+    border: 1px solid #e8e2da;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    background: #fff;
+}
+
+.reports-page .report-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.reports-page .report-info-table th {
+    width: 30%;
+    text-align: left;
+    padding: 9px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #625b53;
+    background: #f8f6f2;
+    border-bottom: 1px solid #e8e2da;
+}
+
+.reports-page .report-info-table td {
+    padding: 9px 13px;
+    font-size: 12px;
+    color: #38332e;
+    border-bottom: 1px solid #e8e2da;
+    overflow-wrap: anywhere;
+}
+
+.reports-page .report-info-table tr:last-child th,
+.reports-page .report-info-table tr:last-child td {
+    border-bottom: none;
+}
+
+.reports-page .report-info-table .badge {
+    display: inline-block;
+    margin-left: 7px;
+    white-space: nowrap;
+}
+
+.reports-page .report-empty {
+    font-size: 13px;
+    color: #8a8378;
+    margin: 8px 0;
+}
 
 @media (max-width: 900px) {
-  .register-form .form-row, .register-form .form-row.cols-4 { grid-template-columns: 1fr; }
-  .mm-plan-row, .two-equal { grid-template-columns: 1fr; }
+    .reports-page .cards-row {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .reports-page .report-panel {
+        padding: 15px;
+    }
+
+    .reports-page .report-info-table th {
+        width: 35%;
+    }
+}
+
+@media (max-width: 600px) {
+    .reports-page .cards-row {
+        grid-template-columns: 1fr;
+    }
+
+    .reports-page .report-info-table th {
+        width: 40%;
+    }
+
+    .reports-page .report-info-table th,
+    .reports-page .report-info-table td {
+        padding: 8px 9px;
+        font-size: 11px;
+    }
+
+    .reports-page .report-info-table .badge {
+        margin-left: 0;
+        margin-top: 4px;
+    }
 }
 /* ============================================
    MEMBER PAGES
@@ -341,4 +433,270 @@ body.dash-body { height: auto; min-height: 100vh; display: flex; }
   .tf-ex-head, .tf-meal-head { display: none; }
   .tf-ex-row, .tf-meal-row { grid-template-columns: 1fr 1fr; }
   .picker { flex-wrap: wrap; }
+}
+/* Equipment Page */
+
+.equipment-admin-page .equipment-summary,
+.equipment-member-page .equipment-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.equipment-select-panel,
+.equipment-list-panel,
+.equipment-member-panel {
+    margin-bottom: 20px;
+}
+
+.equipment-heading p {
+    font-size: 13px;
+    color: #8a8378;
+    margin-top: 5px;
+}
+
+.equipment-category,
+.member-equipment-category {
+    margin-top: 22px;
+}
+
+.equipment-category h4,
+.member-equipment-category h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #38332e;
+    margin-bottom: 12px;
+}
+
+.equipment-option-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.equipment-option {
+    border: 1px solid #e8e2da;
+    border-radius: 8px;
+    padding: 12px;
+    background: #fff;
+}
+
+.equipment-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #38332e;
+    cursor: pointer;
+}
+
+.equipment-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.equipment-quantity {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.equipment-quantity label {
+    font-size: 12px;
+    color: #625b53;
+}
+
+.equipment-qty-input {
+    width: 75px;
+    padding: 7px 8px;
+    border: 1px solid #e8e2da;
+    border-radius: 6px;
+    font-size: 12px;
+    background: #fff;
+}
+
+.equipment-qty-input:disabled {
+    background: #f5f3f0;
+    cursor: not-allowed;
+}
+
+.equipment-added-label {
+    display: inline-block;
+    margin-top: 9px;
+    font-size: 11px;
+    color: #166534;
+}
+
+.equipment-save-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.equipment-save-row .register-btn {
+    min-width: 150px;
+}
+
+.equipment-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.equipment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.equipment-actions form {
+    margin: 0;
+}
+
+.member-equipment-category {
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e8e2da;
+}
+
+.member-equipment-category:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+@media (max-width: 1000px) {
+    .equipment-option-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .equipment-admin-page .equipment-summary,
+    .equipment-member-page .equipment-summary {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .equipment-option-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .equipment-admin-page .equipment-summary,
+    .equipment-member-page .equipment-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .equipment-save-row {
+        justify-content: stretch;
+    }
+
+    .equipment-save-row .register-btn {
+        width: 100%;
+    }
+
+    .equipment-option {
+        padding: 11px;
+    }
+}
+/* ============================================
+   MEMBER DASHBOARD LAYOUT
+   ============================================ */
+
+.member-dashboard-page .main {
+    min-width: 0;
+}
+
+/* Four summary cards in one horizontal row */
+.member-dashboard-page .cards-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.member-dashboard-page .cards-row .card {
+    min-width: 0;
+    min-height: 105px;
+}
+
+/* Weight & BMI section */
+.member-dashboard-page .weight-panel {
+    width: 100%;
+    padding: 22px 24px;
+    margin-bottom: 22px;
+}
+
+.member-dashboard-page .weight-panel-head {
+    margin-bottom: 20px;
+}
+
+/* Four weight statistics evenly distributed */
+.member-dashboard-page .wt-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    width: 100%;
+    margin: 0 0 20px 0;
+}
+
+/* Trainer Feedback and Weekly Attendance side by side */
+.member-dashboard-page .two-equal {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+    margin-bottom: 22px;
+}
+
+.member-dashboard-page .two-equal .panel {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.member-dashboard-page .two-equal .chart-box {
+    height: 170px;
+}
+
+/* Tablet layout */
+@media (max-width: 900px) {
+    .member-dashboard-page .cards-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .member-dashboard-page .wt-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+    .member-dashboard-page .main {
+        padding: 22px 16px;
+    }
+
+    .member-dashboard-page .cards-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .member-dashboard-page .weight-panel {
+        padding: 18px;
+    }
+
+    .member-dashboard-page .wt-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .member-dashboard-page .weight-panel-head {
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .member-dashboard-page .two-equal {
+        grid-template-columns: 1fr;
+    }
 }
